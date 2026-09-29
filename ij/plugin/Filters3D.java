@@ -57,8 +57,8 @@ public class Filters3D implements PlugIn {
 		gd.addNumericField("X radius:", xradius, 1);
 		gd.addNumericField("Y radius:", yradius, 1);
 		gd.addNumericField("Z radius:", zradius, 1);
-		if(imp.getNChannels()>1)gd.addCheckbox("SingleChannel: run current channel only?", !doAllChs);
-		if(imp.getNFrames()>1)gd.addCheckbox("SingleFrame: run on current frame only?", !doAllFrms);
+		if(imp.getNChannels()>1)gd.addCheckbox("SingleChannel (current channel only)", !doAllChs);
+		if(imp.getNFrames()>1)gd.addCheckbox("SingleFrame (current frame only)", !doAllFrms);
 		gd.showDialog();
 		if (gd.wasCanceled()) {
 			return false;
