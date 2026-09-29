@@ -1,9 +1,7 @@
 package ij.gui;
 import ij.*;
-import ij.measure.Calibration;
 import ij.plugin.frame.SyncWindows;
 import java.awt.*;
-import java.awt.image.*;
 import java.awt.event.*;
 
 /** This class is an extended ImageWindow that displays stacks and hyperstacks. */
@@ -14,10 +12,10 @@ public class StackWindow extends ImageWindow implements Runnable, AdjustmentList
 	protected Thread thread;
 	protected volatile boolean done;
 	protected volatile int slice;
+	volatile int c=1, z=1, t=1;
 	protected ScrollbarWithLabel animationSelector;
 	boolean hyperStack;
 	int nChannels=1, nSlices=1, nFrames=1;
-	int c=1, z=1, t=1;
 
 
 	public StackWindow(ImagePlus imp) {
@@ -36,7 +34,7 @@ public class StackWindow extends ImageWindow implements Runnable, AdjustmentList
 			ic.setMaxBounds();
 		if (IJ.isMacro() && !isVisible()) //'super' may have called show()
 			imp.setDeactivated(); //prepare for waitTillActivated (imp may have been activated before)
-		show();
+		setVisible(true);
 		if (IJ.isMacro())
 			imp.waitTillActivated();
 		int previousSlice = imp.getCurrentSlice();
@@ -247,18 +245,22 @@ public class StackWindow extends ImageWindow implements Runnable, AdjustmentList
 
 	public void run() {
 		while (!done) {
+			int s, cc, zz, tt;
 			synchronized(this) {
-				try {wait();}
-				catch(InterruptedException e) {}
-			}
-			if (done) return;
-			if (slice>0) {
-				int s = slice;
-				slice = 0;
-				if (s!=imp.getCurrentSlice()) {
-					imp.updatePosition(c, z, t);
-					setSlice(imp,s);
+				while (!done && slice==0) {
+					try {wait();}
+					catch(InterruptedException e) {}
 				}
+				if (done) return;
+				// snapshot c/z/t together with slice so they can't be torn by a
+				// concurrent adjustmentValueChanged() call from the AWT thread
+				cc = c; zz = z; tt = t;
+				s = (t-1)*nChannels*nSlices + (z-1)*nChannels + c;
+				slice = 0;
+			}
+			if (s!=imp.getCurrentSlice()) {
+				imp.updatePosition(cc, zz, tt);
+				setSlice(imp,s);
 			}
 		}
 	}
