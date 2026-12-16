@@ -229,10 +229,7 @@ public class ImageCanvas extends Canvas implements MouseListener, MouseMotionLis
 				imp.updateImage();
 			}
 			setInterpolation(g, Prefs.interpolateScaledImages);
-			Image img = imp.getImage();
-			if (img!=null)
- 				g.drawImage(img, 0, 0, (int)(srcRect.width*magnification+0.5), (int)(srcRect.height*magnification+0.5),
-				srcRect.x, srcRect.y, srcRect.x+srcRect.width, srcRect.y+srcRect.height, null);
+			drawImage(g, (int)(srcRect.width*magnification+0.5), (int)(srcRect.height*magnification+0.5));
 			if (overlay!=null)
 				drawOverlay(overlay, g);
 			if (showAllOverlay!=null)
@@ -244,6 +241,23 @@ public class ImageCanvas extends Canvas implements MouseListener, MouseMotionLis
 		} catch(OutOfMemoryError e) {IJ.outOfMemory("Paint");}
 		setPaintPending(false);
     }
+
+	private void drawImage(Graphics g, int width, int height) {
+		if (imp.isComposite()) {
+			// CompositeImage updates its displayed pixel buffer in place.
+			synchronized (imp) {
+				drawImagePixels(g, width, height);
+			}
+		} else
+			drawImagePixels(g, width, height);
+	}
+
+	private void drawImagePixels(Graphics g, int width, int height) {
+		Image img = imp.getImage();
+		if (img!=null)
+			g.drawImage(img, 0, 0, width, height,
+				srcRect.x, srcRect.y, srcRect.x+srcRect.width, srcRect.y+srcRect.height, null);
+	}
     
 	private void setInterpolation(Graphics g, boolean interpolate) {
 		if (magnification==1)
@@ -550,10 +564,7 @@ public class ImageCanvas extends Canvas implements MouseListener, MouseMotionLis
 			}
 			Graphics offScreenGraphics = offScreenImage.getGraphics();
 			setInterpolation(offScreenGraphics, Prefs.interpolateScaledImages);
-			Image img = imp.getImage();
-			if (img!=null)
-				offScreenGraphics.drawImage(img, 0, 0, srcRectWidthMag, srcRectHeightMag,
-					srcRect.x, srcRect.y, srcRect.x+srcRect.width, srcRect.y+srcRect.height, null);
+			drawImage(offScreenGraphics, srcRectWidthMag, srcRectHeightMag);
 			Overlay overlay = imp.getOverlay();
 			if (overlay!=null)
 				drawOverlay(overlay, offScreenGraphics);

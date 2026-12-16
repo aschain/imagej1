@@ -305,13 +305,22 @@ public class CompositeImage extends ImagePlus {
 			currentFrame = getFrame();
 			int position = getStackIndex(1, currentSlice, currentFrame);
 			if (cip==null) return;
-			for (int i=0; i<nChannels; ++i)
-				cip[i].setPixels(getImageStack().getProcessor(position+i).getPixels());
+			ImageStack stack2 = getImageStack();
+			boolean standardStack = stack2.getClass()==ImageStack.class;
+			for (int i=0; i<nChannels; ++i) {
+				Object pixels = standardStack
+					?stack2.getPixels(position+i):stack2.getProcessor(position+i).getPixels();
+				if (pixels==null && standardStack)
+					throw new IllegalArgumentException("Pixel array is null");
+				cip[i].setPixels(pixels);
+			}
+			singleChannel = false;
 		}
 
 		if (rgbPixels == null) {
 			rgbPixels = new int[imageSize];
 			newPixels = true;
+			singleChannel = false;
 			imageSource = null;
 			rgbRaster = null;
 			rgbImage = null;
@@ -352,7 +361,7 @@ public class CompositeImage extends ImagePlus {
 				cip[0].updateComposite(rgbPixels, ImageProcessor.SET_FIRST_CHANNEL);
 			else {
 				int fill = projectionMode==ImageProcessor.MIN_PROJECTION?0xffffff:0;
-				for (int i=1; i<imageSize; i++)
+				for (int i=0; i<imageSize; i++)
 					rgbPixels[i] = fill;
 			}
 			if (cip==null || nChannels>cip.length)
@@ -362,8 +371,7 @@ public class CompositeImage extends ImagePlus {
 		}
 		if (IJ.debugMode) IJ.log(""+(System.nanoTime()-t0)/1000L);
 		createBufferedImage();
-		if (img==null && awtImage!=null)
-			img = awtImage;
+		img = awtImage;
 		singleChannel = false;
 	}		
     
